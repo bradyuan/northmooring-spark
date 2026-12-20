@@ -7,7 +7,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("idx"); ap.add_argument("qs"); ap.add_argument("out", nargs="?")
 ap.add_argument("--ollama", default="http://127.0.0.1:11434"); ap.add_argument("--model", default="qwen3:32b")
 ap.add_argument("--resolve", action="store_true", help="resolve dev gold PMIDs from titles, then exit")
-ap.add_argument("--n", type=int, default=5); ap.add_argument("--team", default="northmooring"); ap.add_argument("--run", default="northmooring-t1-r3")
+ap.add_argument("--n", type=int, default=5); ap.add_argument("--team", default="northmooring"); ap.add_argument("--run", default="northmooring-t1-r4")
 a = ap.parse_args()
 ix = tantivy.Index.open(a.idx); ix.reload(); S = ix.searcher()
 norm = lambda s: re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split()
@@ -56,6 +56,11 @@ def queries(q):
          "e.g. the enzyme activity or assay name before the later popular name), and one must be the plain trial/paper name. "
          "Return ONLY JSON {\"queries\":[\"...\"],\"year_from\":1900,\"year_to\":2026} with a generous year window. /no_think\nRequest: " + q)
     o = ask(p); return o.get("queries", [])[:6], o.get("year_from"), o.get("year_to")
+def titles(q):
+    p = ("The request below describes one specific published biomedical paper. Write 4 different guesses of its EXACT article title, "
+         "phrased the way the journal printed it at the time (e.g. 'A Randomized Trial of ...', 'Identification of a specific ... activity in ...', "
+         "'... at CASP13'), using the original era's terminology. Return ONLY JSON {\"titles\":[\"...\"]}. /no_think\nRequest: " + q)
+    return [t for t in ask(p).get("titles", [])[:4] if isinstance(t, str)]
 def rerank(q, docs):
     lines = "\n".join("[%d] %s (%s; %s; %s; %s) | %s" % (i, g(d, "title"), g(d, "year"), g(d, "journal")[:50], (g(d, "authors").split(";")[0]).strip(), g(d, "pubtypes")[:50], " ".join(g(d, "abstract").split()[:35])) for i, d in enumerate(docs))
     p = ("Request: " + q + "\nCandidate PubMed records (title; year; journal; first author; type | abstract start):\n" + lines + "\nWhich records are the specific paper the request asks for? Rank the best 5 by likelihood. "
@@ -104,7 +109,8 @@ for r in rows:
     for i in ids: [add(d) for _, d in search(i, ["pmid"], 1)]
     qs, y0, y1 = queries(r["q"])
     for c in cs: qs.append(c.get("title", "") + " " + c.get("first_author", ""))
-    hits = [[d for _, d in search(qq, ["title", "abstract", "mesh"], 15)] for qq in qs + [r["q"]]]
+    hits = [[d for _, d in search(t, ["title"], 10)] for t in titles(r["q"])]
+    hits += [[d for _, d in search(qq, ["title", "abstract", "mesh"], 15)] for qq in qs + [r["q"]]]
     for k in range(15):  # round-robin so every query feeds the pool
         for h in hits:
             if k < len(h) and len(pool) < 80:

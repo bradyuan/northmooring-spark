@@ -33,6 +33,10 @@ Entry by North Mooring (Grasstree LLC) to the NLM SPARK 2027 PubMed/PMC challeng
 - All sources are public NLM releases: the challenge PubMed snapshot and the PMC Open Access subset restricted to `Challenge_PMCIDs.txt`.
 - Deterministic, temperature 0; reruns reproduce the submitted responses.
 
+## Dev results (2026-12-20)
+Task 1, 33 dev questions (the 6 official samples + 27 held-out known-item questions with resolved gold PMIDs), top-5 output: **MRR 0.727**; 24/33 gold at rank 1. Every emitted PMID exists in the snapshot (0 generated identifiers).
+Task 2: the official sample passes `validate_t2.py` 6/6; every surviving excerpt is a verbatim substring of its cited passage.
+
 ## Reproduce
 1. Build the corpora and indexes (Slurm scripts in `scripts/`, CPU nodes): `fetch.sbatch` → `index.sbatch` → `pmc.sbatch`. Output: `/data/idx` (PubMed) and `/data/pmcidx` (PMC passages).
 2. Build the image: `docker build -t northmooring-spark .`
