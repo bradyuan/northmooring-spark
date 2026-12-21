@@ -1,0 +1,55 @@
+name: container
+on:
+  workflow_dispatch:
+  push:
+    paths: [Dockerfile, run.sh, 'src/**', 'eval/container/**', '.github/workflows/container.yml']
+permissions: {contents: read}
+jobs:
+  runtime:   # weights-free image + a small real model, both tasks, network off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: {IMG: 'spark:runtime', SMALL: 'qwen3:0.6b'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target runtime -t $IMG .
+      - name: Index one real snapshot file with the repo's own scripts
+        run: |
+          mkdir -p d/raw d/j w
+          F=$(curl -s https://ftp.ncbi.nlm.nih.gov/pubmed/.pubmed-spark/ | grep -o 'href="[^"]*\.xml\.gz"' | cut -d'"' -f2 | sed -n 900p); echo "file: $F"
+          R="docker run --rm -v $PWD/d:/data -v $PWD/eval/container:/t --entrypoint python3 $IMG"
+          $R /spark/src/parse_pubmed.py /data/raw /data/j "$F"
+          $R /spark/src/build_index.py /data/j /data/idx
+          $R /t/fixture.py "/data/j/${F%.xml.gz}.jsonl.gz" /data
+          $R /spark/src/pmc_index.py /data/pmc /data/pmcidx
+      - name: Fetch the small model into a folder (stands in for the weights bucket)
+        run: |
+          docker run -d --name o -v $PWD/w:/root/.ollama ollama/ollama:0.12.6; sleep 5
+          docker exec o ollama pull $SMALL >/dev/null 2>&1; docker rm -f o
+      - name: Failure paths must stop with an error
+        run: |
+          N="docker run --rm --network none -v $PWD/d:/data"
+          want() { local w=$1; shift; set +e; "$@"; local c=$?; set -e; echo "exit $c, wanted $w"; [ $c = $w ]; }
+          want 3 $N $IMG t1 q1.jsonl bad.jsonl
+          want 3 $N -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID=0000 $IMG t1 q1.jsonl bad.jsonl
+          want 3 $N -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID= $IMG t1 missing.jsonl bad.jsonl
+          want 2 $N $IMG t1
+          test ! -e d/bad.jsonl
+      - name: Both tasks with the network off
+        run: |
+          N="docker run --rm --network none -v $PWD/d:/data -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID= $IMG"
+          $N verify
+          time $N t1 q1.jsonl o1.jsonl
+          time $N t2 q2.jsonl o2.jsonl
+          python3 eval/container/check.py d
+          $N manifest | tail -15
+      - run: docker image ls; docker image inspect $IMG --format '{{.Os}}/{{.Architecture}} {{.Size}}'
+  full:   # the submission image: 32B weights baked in and checked against their digests, network off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; docker image prune -af >/dev/null; df -h / /mnt
+      - run: docker build -t spark:full .
+      - run: docker run --rm --network none spark:full verify
+      - run: docker image inspect spark:full --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes {{.Id}}'; df -h /
