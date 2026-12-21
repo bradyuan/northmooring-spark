@@ -23,8 +23,8 @@ jobs:
           $R /spark/src/pmc_index.py /data/pmc /data/pmcidx
       - name: Fetch the small model into a folder (stands in for the weights bucket)
         run: |
-          docker run -d --name o -v $PWD/w:/root/.ollama ollama/ollama:0.12.6; sleep 5
-          docker exec o ollama pull $SMALL >/dev/null 2>&1; docker rm -f o
+          docker run -d --name pull -v $PWD/w:/root/.ollama ollama/ollama:0.12.6; sleep 5
+          docker exec pull ollama pull $SMALL >/dev/null 2>&1; docker rm -f pull
       - name: Failure paths must stop with an error
         run: |
           N="docker run --rm --network none -v $PWD/d:/data"
