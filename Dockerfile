@@ -2,7 +2,7 @@
 # Zero egress at run time: open-weight model + local indexes only.
 FROM ollama/ollama:0.5.7
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN pip3 install --no-cache-dir tantivy==0.26.2
+RUN pip3 install --no-cache-dir tantivy==0.26.2 numpy
 WORKDIR /spark
 COPY src/ /spark/src/
 COPY run.sh /spark/run.sh

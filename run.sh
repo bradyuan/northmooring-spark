@@ -3,7 +3,8 @@
 set -e
 ollama serve >/dev/null 2>&1 & sleep 10
 case "$1" in
-  t1) python3 /spark/src/t1.py /data/idx "/data/$2" "/data/$3" ;;
+  t1) C=(); [ "$CITES" = 1 ] && C=(--cites /data/cites.npy)
+      python3 /spark/src/t1.py "${C[@]}" /data/idx "/data/$2" "/data/$3" ;;
   t2) python3 /spark/src/t2.py /data/idx /data/pmcidx "/data/$2" "/data/$3" && python3 /spark/src/validate_t2.py "/data/$3" ;;
   *) echo "usage: t1|t2 questions.jsonl out.jsonl"; exit 2 ;;
 esac

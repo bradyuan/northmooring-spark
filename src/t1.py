@@ -8,7 +8,22 @@ ap.add_argument("idx"); ap.add_argument("qs"); ap.add_argument("out", nargs="?")
 ap.add_argument("--ollama", default="http://127.0.0.1:11434"); ap.add_argument("--model", default="qwen3:32b")
 ap.add_argument("--resolve", action="store_true", help="resolve dev gold PMIDs from titles, then exit")
 ap.add_argument("--n", type=int, default=5); ap.add_argument("--team", default="northmooring"); ap.add_argument("--run", default="northmooring-t1-r4")
+ap.add_argument("--cites", help="cites.npy from refs_indegree.py: in-corpus citation counts")
+ap.add_argument("--cite-mode", choices=["prompt", "fuse"], default="fuse", help="prompt = show counts to the reranker; fuse = reciprocal-rank fusion of LLM order and citation order")
 a = ap.parse_args()
+CN = None
+if a.cites:
+    import numpy as np
+    CN = np.load(a.cites, mmap_mode="r")
+def ncite(d):
+    p = int(g(d, "pmid") or 0)
+    return int(CN[p]) if CN is not None and p < len(CN) else 0
+def fuse(order, docs, k=2):
+    """order = LLM ranking (indices into docs); fused with the citation ranking by 1/(k+rank)"""
+    s = {}
+    for L in (order, sorted(range(len(docs)), key=lambda i: -ncite(docs[i]))):
+        for r, i in enumerate(L): s[i] = s.get(i, 0) + 1 / (k + r + 1)
+    return sorted(s, key=lambda i: -s[i])
 ix = tantivy.Index.open(a.idx); ix.reload(); S = ix.searcher()
 norm = lambda s: re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split()
 def sim(x, y): return difflib.SequenceMatcher(None, " ".join(norm(x)), " ".join(norm(y))).ratio()
@@ -62,9 +77,11 @@ def titles(q):
          "'... at CASP13'), using the original era's terminology. Return ONLY JSON {\"titles\":[\"...\"]}. /no_think\nRequest: " + q)
     return [t for t in ask(p).get("titles", [])[:4] if isinstance(t, str)]
 def rerank(q, docs):
-    lines = "\n".join("[%d] %s (%s; %s; %s; %s) | %s" % (i, g(d, "title"), g(d, "year"), g(d, "journal")[:50], (g(d, "authors").split(";")[0]).strip(), g(d, "pubtypes")[:50], " ".join(g(d, "abstract").split()[:35])) for i, d in enumerate(docs))
+    show = CN is not None and a.cite_mode == "prompt"
+    lines = "\n".join("[%d] %s (%s; %s; %s; %s%s) | %s" % (i, g(d, "title"), g(d, "year"), g(d, "journal")[:50], (g(d, "authors").split(";")[0]).strip(), g(d, "pubtypes")[:50], "; cited %d" % ncite(d) if show else "", " ".join(g(d, "abstract").split()[:35])) for i, d in enumerate(docs))
     p = ("Request: " + q + "\nCandidate PubMed records (title; year; journal; first author; type | abstract start):\n" + lines + "\nWhich records are the specific paper the request asks for? Rank the best 5 by likelihood. "
          "For a discovery or landmark, the earliest original report comes first; for a trial, the primary results paper (not design papers, secondary or post-hoc analyses). "
+         + ("A landmark paper is usually cited far more than its follow-ups. " if show else "") +
          "Return ONLY JSON {\"ranked\":[indices]}. /no_think")
     o = ask(p); out = []
     for i in o.get("ranked", []):
@@ -121,6 +138,7 @@ for r in rows:
         gp = [k for k, d in enumerate(pool) if g(d, "pmid") in r["gold"]]
         print("   gold-in-pool:", gp[0] if gp else None, "pool", len(pool), flush=True)
     order = rerank(r["q"], pool[:80]) if pool else []
+    if CN is not None and a.cite_mode == "fuse" and pool: order = fuse(order, pool[:80])
     ids = [g(pool[i], "pmid") for i in order] + [i for i in ids if i not in [g(pool[j], "pmid") for j in order]]
     for d in pool:
         if len(ids) >= a.n: break
