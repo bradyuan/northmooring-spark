@@ -15,6 +15,8 @@ ap.add_argument("--team", default="northmooring"); ap.add_argument("--run", defa
 ap.add_argument("--k", type=int, default=14); ap.add_argument("--gold")
 ap.add_argument("--support", choices=["off", "contradicted", "strict"], default="contradicted",
                 help="second model read: drop CONTRADICTED claims only, or (strict) everything not SUPPORTED")
+ap.add_argument("--llm-timeout", type=int, default=900, help="seconds per model call; raise it on a CPU")
+ap.add_argument("--trace", help="append every draft, claim and gate decision to this jsonl (for hand checking)")
 a = ap.parse_args()
 P = tantivy.Index.open(a.pidx); P.reload(); PS = P.searcher()
 C = tantivy.Index.open(a.cidx); C.reload(); CS = C.searcher()
@@ -22,18 +24,25 @@ norm = lambda s: re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split()
 safe = lambda s: " ".join(w for w in norm(s) if len(w) > 1)
 ws = lambda s: re.sub(r"\s+", " ", s or "").strip()
 def g(d, f): v = d.get_all(f) if hasattr(d, "get_all") else d[f]; return v[0] if v else ""
-def llm(prompt, fmt=True, seed=None):
+trace = open(a.trace, "a") if a.trace else None
+def note(**k):
+    if trace: trace.write(json.dumps(k, ensure_ascii=False) + "\n"); trace.flush()
+def llm(prompt, fmt=True, seed=None, salvage=False):
+    r = None
     body = {"model": a.model, "prompt": prompt + " /no_think", "stream": False, "options": {"temperature": 0, "num_ctx": 32768, "num_predict": 6000}}
     if fmt: body["format"] = "json"
     if seed is not None: body["options"].update(temperature=0.4, seed=seed)  # fixed seed: a retry stays reproducible
     try:
         r = json.loads(urllib.request.urlopen(urllib.request.Request(a.ollama + "/api/generate", json.dumps(body).encode(),
-            {"Content-Type": "application/json"}), timeout=900).read())
+            {"Content-Type": "application/json"}), timeout=a.llm_timeout).read())
         if r.get("done_reason") == "length": print("llm reply hit the length cap", file=sys.stderr)
-        r = r["response"]
-        return json.loads(re.sub(r"<think>.*?</think>", "", r, flags=re.S))
+        r = re.sub(r"<think>.*?</think>", "", r["response"], flags=re.S)
+        return json.loads(r)
     except Exception as e:
-        print("llm err", e, file=sys.stderr); return {}
+        print("llm err", e, file=sys.stderr)
+        d = gate.salvage(r) if salvage else {}
+        if d.get("sentences"): print("  salvaged", len(d["sentences"]), "complete sentences from a broken reply", flush=True); note(event="salvage", n=len(d["sentences"]))
+        return d
 obj = lambda d: d if isinstance(d, dict) else {}
 def pubmeta(pmid):
     if not pmid: return None
@@ -82,7 +91,8 @@ def draft(q, ps, seed):
             "No background filler. If passages disagree or evidence is mixed, say so in its own sentence. Every sentence must cite "
             "1-2 passages and copy a VERBATIM supporting excerpt (one full sentence) from each. "
             'Return JSON {"sentences":[{"text":"...","cites":[{"p":"P3","excerpt":"verbatim text"}]}]} with 3-8 sentences.\n\n'
-            f"Question: {q}\n\nPassages:\n{ctx}", seed=seed)
+            f"Question: {q}\n\nPassages:\n{ctx}", seed=seed, salvage=True)
+    note(event="draft", q=q, seed=seed, passages=[p["id"] for p in ps], sentences=len(gate.clean_draft(d)))
     kept, dropped = [], 0
     for t, cites in gate.clean_draft(d):
         ev = []
@@ -92,9 +102,11 @@ def draft(q, ps, seed):
             if ex: ev.append((ps[n - 1], ex))
         exs = [e for _, e in ev]
         why = "no citation survived" if not ev else "; ".join(gate.claim_conflicts(t, exs))
+        v = None
         if not why and a.support != "off":
             v = gate.read_support(llm(gate.support_prompt(t, exs)))
             if v == "CONTRADICTED" or (a.support == "strict" and v != "SUPPORTED"): why = "model read: " + v
+        note(event="claim", q=q, seed=seed, text=t, excerpts=exs, quotes=[c for _, c in cites], verdict=v, dropped=why)
         if why: dropped += 1; print("  drop:", why, "|", t[:100], flush=True); continue
         kept.append((t, ev))
     return build(kept, dropped)

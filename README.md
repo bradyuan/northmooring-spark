@@ -128,6 +128,7 @@ What it does not show: nothing here ran on a GPU, on the full 39.2M-record index
 | `src/t2.py`, `src/validate_t2.py` | Task 2 pipeline + schema check |
 | `src/gate.py` | Task 2 excerpt gate and claim gate (pure functions) |
 | `Dockerfile`, `run.sh` | packaged runtime |
+| `eval/t2-proxy/`, `.github/workflows/t2-proxy.yml` | Task 2 test on a small real corpus with Qwen3-8B; plan and pass lines in `SPEC.md`, fixed before the run |
 | `eval/container/`, `.github/workflows/container.yml` | container test |
 
 ## Use of AI coding tools

@@ -4,7 +4,7 @@
    (numbers missing from the evidence, opposite direction).
 3. support gate (support_prompt / read_support): the same open-weight model re-reads claim + excerpts alone.
 Gates 2 and 3 are filters, not proof: see eval/claim-gate/ for measured error rates."""
-import difflib, re
+import difflib, json, re
 ws = lambda s: re.sub(r"\s+", " ", s if isinstance(s, str) else "").strip()
 
 def snap(ex, text):
@@ -17,6 +17,17 @@ def snap(ex, text):
         r = difflib.SequenceMatcher(None, e.lower(), s.lower(), autojunk=False).ratio()
         if r > best[0]: best = (r, s)
     return best[1] if best[0] >= 0.75 and len(best[1]) >= 20 else None
+
+def salvage(raw):
+    """A draft whose JSON broke off (length cap, one bad comma) -> the sentence objects that are complete; [] if none."""
+    raw = raw if isinstance(raw, str) else ""; dec, out, i = json.JSONDecoder(), [], raw.find('"sentences"')
+    i = raw.find("{", i) if i >= 0 else -1
+    while i >= 0:
+        try: o, j = dec.raw_decode(raw, i)
+        except ValueError: o, j = None, i + 1
+        if isinstance(o, dict) and isinstance(o.get("text"), str) and isinstance(o.get("cites"), list): out.append(o)
+        i = raw.find("{", j)
+    return {"sentences": out}
 
 def clean_draft(d):
     """Model JSON -> [(text, [(passage number, excerpt)])]. Any malformed part is skipped, never raised."""

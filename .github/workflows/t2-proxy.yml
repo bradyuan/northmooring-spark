@@ -1,0 +1,38 @@
+name: t2-proxy
+on:
+  workflow_dispatch:
+  push:
+    paths: ['eval/t2-proxy/**', '.github/workflows/t2-proxy.yml']
+permissions: {contents: read}
+jobs:
+  corpus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 eval/t2-proxy/corpus.py eval/t2-proxy/questions.jsonl px
+      - run: pip install -q --break-system-packages tantivy==0.26.2 && python3 src/build_index.py px/j px/idx && python3 src/pmc_index.py px/pmc px/pmcidx
+      - uses: actions/upload-artifact@v4
+        with: {name: index, path: "px/*idx", include-hidden-files: true}
+  answer:
+    needs: corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: {q: [PMT2_1, PMT2_2, PMT2_3, PMT2_4, PMT2_5, PMT2_6, OWN_1, OWN_2, OWN_3, OWN_4, OWN_5, OWN_6]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: index, path: px}
+      - run: pip install -q --break-system-packages tantivy==0.26.2
+      - run: |
+          docker run -d --name o -p 11434:11434 ollama/ollama:0.12.6; sleep 5
+          docker exec o ollama pull qwen3:8b >/dev/null 2>&1; docker exec o ollama list
+      - run: |
+          mkdir r; grep '"id": "${{ matrix.q }}"' eval/t2-proxy/questions.jsonl > q.jsonl; test -s q.jsonl
+          time python3 src/t2.py --model qwen3:8b --llm-timeout 3000 --trace r/trace.jsonl px/idx px/pmcidx q.jsonl r/out.jsonl 2>&1 | tee r/log.txt
+          python3 src/validate_t2.py r/out.jsonl px/pmcidx px/idx 2>&1 | tee r/valid.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "r-${{ matrix.q }}", path: r}
