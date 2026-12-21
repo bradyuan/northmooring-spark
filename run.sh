@@ -1,6 +1,7 @@
 #!/bin/bash
 # usage: docker run --gpus all --network none -v /path/to/data:/data image CMD
 #   t1|t2 questions.jsonl out.jsonl   answer questions (paths relative to /data)
+#     -e RUN=1|2|3                    which of the three submitted runs to produce (default 1); settings are fixed below
 #   verify                            check the model weights against their sha256 digests
 #   manifest                          sha256 of every index file under /data and of the code, for the upload package
 # Every failure stops with a non-zero exit: without the model the pipelines would still write plausible keyword-search answers.
@@ -20,6 +21,18 @@ case "${1:-}" in
   t1|t2) [ $# -eq 3 ] || { echo "usage: $1 questions.jsonl out.jsonl" >&2; exit 2; } ;;
   *) echo "usage: t1|t2 questions.jsonl out.jsonl | verify | manifest" >&2; exit 2 ;;
 esac
+# The three runs per task. Everything is frozen on 2027-01-15, so the settings live here and nowhere else.
+RUN=${RUN:-1}
+case "$1-$RUN" in
+  t1-1) OPT=() ;;                                              # model ranking only
+  t1-2) OPT=(--cites /data/cites.npy --cite-mode fuse) ;;      # model order fused with in-corpus citation order
+  t1-3) OPT=(--cites /data/cites.npy --cite-mode prompt) ;;    # citation counts shown to the model
+  t2-1) OPT=(--support contradicted --k 14) ;;                 # drop contradicted sentences
+  t2-2) OPT=(--support strict --k 14) ;;                       # drop every sentence not judged supported
+  t2-3) OPT=(--support contradicted --k 24) ;;                 # more passages per question
+  *) echo "FATAL: RUN must be 1, 2 or 3 (got $RUN)" >&2; exit 2 ;;
+esac
+[[ " ${OPT[*]:-} " != *" --cites "* ]] || [ -f /data/cites.npy ] || { echo "FATAL: run $RUN needs /data/cites.npy (scripts/refs.sbatch)" >&2; exit 3; }
 model_id
 [ -f "/data/$2" ] || { echo "FATAL: /data/$2 not found" >&2; exit 3; }
 ollama serve >/tmp/ollama.log 2>&1 &
@@ -32,10 +45,10 @@ r = json.loads(u.urlopen(u.Request("http://127.0.0.1:11434/api/generate", b, {"C
 assert r.get("done"), r
 print("model loaded in %.0f s" % (r.get("load_duration", 0) / 1e9), file=sys.stderr)
 P
+echo "run: $1 RUN=$RUN options: ${OPT[*]:-none}" >&2
 if [ "$1" = t1 ]; then
-  C=(); [ "${CITES:-0}" = 1 ] && C=(--cites /data/cites.npy)
-  python3 /spark/src/t1.py ${C[@]+"${C[@]}"} --model "$MODEL" /data/idx "/data/$2" "/data/$3"
+  python3 /spark/src/t1.py ${OPT[@]+"${OPT[@]}"} --run "northmooring-t1-r$RUN" --model "$MODEL" /data/idx "/data/$2" "/data/$3"
 else
-  python3 /spark/src/t2.py --model "$MODEL" /data/idx /data/pmcidx "/data/$2" "/data/$3"
+  python3 /spark/src/t2.py ${OPT[@]+"${OPT[@]}"} --run "northmooring-t2-r$RUN" --model "$MODEL" /data/idx /data/pmcidx "/data/$2" "/data/$3"
   python3 /spark/src/validate_t2.py "/data/$3" /data/pmcidx /data/idx
 fi

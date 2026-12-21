@@ -84,7 +84,21 @@ Citation order alone scores best here because our questions all target very famo
    - `docker build -t northmooring-spark .` bakes the weights in (about 20 GB more). Nothing else to supply but the indexes.
    - `docker build --target runtime -t northmooring-spark:runtime .` leaves them out. Mount a folder holding the Ollama model store at `/root/.ollama`, for example one synced from S3.
 3. Run, with the network off:
-   `docker run --rm --gpus all --network none -v /path/to/data:/data northmooring-spark t1 questions.jsonl t1_out.jsonl` (or `t2 ...`). File names are relative to `/data`. Add `-e CITES=1` to use `/data/cites.npy`, built by `scripts/refs.sbatch`.
+   `docker run --rm --gpus all --network none -v /path/to/data:/data northmooring-spark t1 questions.jsonl t1_out.jsonl` (or `t2 ...`). File names are relative to `/data`. `cites.npy`, built by `scripts/refs.sbatch`, goes in the same folder.
+
+### The three runs per task
+Each task accepts up to three runs, scored independently. All of ours come from this one image and one set of artifacts; `-e RUN=2` or `-e RUN=3` picks one (default 1). The settings are written in `run.sh`, so they freeze with it, and each output record carries its run id. A file holding one run is never continued by another.
+
+| run id | task | setting |
+|---|---|---|
+| `northmooring-t1-r1` | 1 | model ranking only |
+| `northmooring-t1-r2` | 1 | model order fused with in-corpus citation order (needs `cites.npy`) |
+| `northmooring-t1-r3` | 1 | citation counts shown to the model (needs `cites.npy`) |
+| `northmooring-t2-r1` | 2 | 14 passages; contradicted sentences dropped |
+| `northmooring-t2-r2` | 2 | 14 passages; every sentence not judged supported dropped (strict) |
+| `northmooring-t2-r3` | 2 | 24 passages; contradicted sentences dropped |
+
+None of the six has been scored on the full system in this form yet, so the settings may still change before the 2027-01-15 freeze.
 
 `/data` holds `idx/` (PubMed index), `pmcidx/` (PMC passage index) and the question files.
 
@@ -109,7 +123,7 @@ Checks built into the image:
 ### Container test
 `.github/workflows/container.yml` runs on every change to the image or the code: on a clean x86_64 machine it
 1. builds the weights-free image, then uses the repo's own scripts inside it to parse and index one real snapshot file (`pubmed27n0900`, 30,000 records);
-2. checks that a missing model, a wrong model, a missing question file and a bad command each stop with an error and write nothing;
+2. checks that a missing model, a wrong model, a missing question file, an unknown run, a citation run without its citation file and a bad command each stop with an error and write nothing;
 3. runs Task 1 and Task 2 with `--network none` and a small real model (Qwen3-0.6B, a stand-in), then checks both outputs and that an interrupted Task 1 run resumes;
 4. builds the full image with the 32B weights and recomputes their sha256 with the network off.
 

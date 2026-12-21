@@ -33,6 +33,8 @@ jobs:
           want 3 $N -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID=0000 $IMG t1 q1.jsonl bad.jsonl
           want 3 $N -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID= $IMG t1 missing.jsonl bad.jsonl
           want 2 $N $IMG t1
+          want 2 $N -e RUN=4 $IMG t2 q2.jsonl bad.jsonl
+          want 3 $N -e RUN=2 $IMG t1 q1.jsonl bad.jsonl   # citation run without its citation file
           test ! -e d/bad.jsonl
       - name: Both tasks with the network off
         run: |
@@ -46,6 +48,8 @@ jobs:
           cmp first.jsonl d/o1.jsonl && echo 'third answer identical on rerun' || echo 'third answer differs on rerun'
           time $N t2 q2.jsonl o2.jsonl
           python3 eval/container/check.py d
+          grep -q northmooring-t2-r1 d/o2.jsonl
+          if $N t2 q2.jsonl o1.jsonl; then echo 'overwrote another run'; exit 1; fi; cmp <(head -2 first.jsonl) <(head -2 d/o1.jsonl)
           $N manifest | tail -15
       - run: docker image ls; docker image inspect $IMG --format '{{.Os}}/{{.Architecture}} {{.Size}}'
   full:   # the submission image: 32B weights baked in and checked against their digests, network off

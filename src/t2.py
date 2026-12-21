@@ -148,8 +148,10 @@ done = set()
 if os.path.exists(a.out):  # resume: keep finished questions, drop a half-written last line
     keep = []
     for l in open(a.out):
-        try: r = json.loads(l); done.add(r["metadata"]["info_need_id"]); keep.append(l)
-        except ValueError: pass
+        try: r = json.loads(l)
+        except ValueError: continue
+        if r["metadata"].get("submission_id") != a.run: sys.exit(f"{a.out} holds another run ({r['metadata'].get('submission_id')}); move it away first")
+        done.add(r["metadata"]["info_need_id"]); keep.append(l)
     open(a.out, "w").writelines(keep)
 out = open(a.out, "a"); tot = {"s": 0, "drop": 0, "hit": 0, "gold": 0}
 for qid, q in rows:
