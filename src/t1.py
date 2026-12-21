@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SPARK PubMed T1 known-item retrieval: open LLM recall -> BM25 lookup -> deterministic verify.
 usage: t1.py IDX questions.jsonl out.jsonl [--ollama http://host:11434] [--model qwen3:32b] [--resolve]"""
-import argparse, json, re, sys, urllib.request, difflib
+import argparse, json, os, re, sys, urllib.request, difflib
 import tantivy
 ap = argparse.ArgumentParser()
 ap.add_argument("idx"); ap.add_argument("qs"); ap.add_argument("out", nargs="?")
@@ -109,8 +109,22 @@ if a.resolve:
             b = lookup(r["resolve"]); r["gold"] = [b[1]] if b and b[2] >= 0.9 else []
             print(r["id"], r["gold"], b and round(b[2], 2))
     open(a.qs, "w").write("".join(json.dumps(r) + "\n" for r in rows)); sys.exit()
-out, rr, n = open(a.out, "w"), 0.0, 0
+prev = {}
+if os.path.exists(a.out):  # resume: keep finished questions of this same run id, drop a half-written last line
+    for l in open(a.out):
+        try: m = json.loads(l)["metadata"]
+        except (ValueError, KeyError, TypeError): continue
+        if m.get("submission_id") != a.run: sys.exit(f"{a.out} holds another run ({m.get('submission_id')}); move it away first")
+        prev[m["info_need_id"]] = l if l.endswith("\n") else l + "\n"
+    open(a.out, "w").writelines(prev.values())
+    if prev: print("resume: kept", len(prev), "finished questions", flush=True)
+out, rr, n = open(a.out, "a"), 0.0, 0
 for r in rows:
+    if r["id"] in prev:
+        if r.get("gold"):
+            ids = [x.replace("PMID: ", "") for x in json.loads(prev[r["id"]])["response"]]; n += 1
+            rr += next((1 / (k + 1) for k, i in enumerate(ids) if i in r["gold"]), 0)
+        continue
     ids, cs = [], llm(r["q"])
     for c in cs:
         b = lookup(c)
@@ -149,7 +163,7 @@ for r in rows:
         if g(d, "pmid") not in ids: ids.append(g(d, "pmid"))
     ids = ids[:a.n]
     out.write(json.dumps({"metadata": {"team_id": a.team, "submission_id": a.run, "info_need_id": r["id"], "info_need": r["q"]},
-                          "response": ["PMID: " + i for i in ids]}) + "\n")
+                          "response": ["PMID: " + i for i in ids]}) + "\n"); out.flush()
     if r.get("gold"):
         n += 1; rank = next((k + 1 for k, i in enumerate(ids) if i in r["gold"]), None)
         rr += 1 / rank if rank else 0

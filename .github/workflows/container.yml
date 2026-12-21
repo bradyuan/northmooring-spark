@@ -39,6 +39,11 @@ jobs:
           N="docker run --rm --network none -v $PWD/d:/data -v $PWD/w:/root/.ollama -e MODEL=$SMALL -e MODEL_ID= $IMG"
           $N verify
           time $N t1 q1.jsonl o1.jsonl
+          cp d/o1.jsonl first.jsonl
+          sudo sh -c '(head -2 first.jsonl; tail -1 first.jsonl | head -c 60) > d/o1.jsonl'   # as if killed mid-write
+          $N t1 q1.jsonl o1.jsonl | tee resume.log; grep -q 'resume: kept 2' resume.log
+          cmp <(head -2 first.jsonl) <(head -2 d/o1.jsonl)
+          cmp first.jsonl d/o1.jsonl && echo 'third answer identical on rerun' || echo 'third answer differs on rerun'
           time $N t2 q2.jsonl o2.jsonl
           python3 eval/container/check.py d
           $N manifest | tail -15

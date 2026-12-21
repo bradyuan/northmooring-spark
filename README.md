@@ -62,7 +62,7 @@ The code rules are weak alone; most of the work is done by the model read. `--su
 SciFact claims were written by people, some deliberately false. Sentences drafted by a model from the passages will fail in other ways, so read this as a check of the gate, not a forecast of the Task 2 score. Code and per-pair verdicts: `eval/claim-gate/`.
 
 ## Robustness tests
-`eval/claim-gate/e2e.py` runs both pipelines on small real indexes with a stub model that sends good, false and malformed replies on purpose. Both now finish 5 of 5 questions; before 2026-12-21 Task 1 finished 0 and Task 2 finished 1. This tests the code path, not answer quality. The full Docker image (with the 32B weights) has not been built end to end yet.
+`eval/claim-gate/e2e.py` runs both pipelines on small real indexes with a stub model that sends good, false and malformed replies on purpose. Both now finish 5 of 5 questions; before 2026-12-21 Task 1 finished 0 and Task 2 finished 1. This tests the code path, not answer quality. The container itself is tested separately (see Deployment).
 
 ## Citation counts (experimental, off by default)
 Most Task 1 misses were landmark papers outranked by a follow-up or a republished twin. The snapshot's own reference lists hold a signal for that: `src/refs_indegree.py` counts how many snapshot records cite each PMID, with no outside data. On one snapshot file its 655,347 citation pairs match a full XML parse exactly.
@@ -80,8 +80,42 @@ Citation order alone scores best here because our questions all target very famo
 
 ## Reproduce
 1. Build the corpora and indexes (Slurm scripts in `scripts/`, CPU nodes): `fetch.sbatch` → `index.sbatch` → `pmc.sbatch`. Output: `/data/idx` (PubMed) and `/data/pmcidx` (PMC passages).
-2. Build the image: `docker build -t northmooring-spark .`
-3. Run: `docker run --gpus all -v /path/to/data:/data northmooring-spark t1 questions.jsonl t1_out.jsonl` (or `t2 ...`). Add `-e CITES=1` to use `/data/cites.npy`, built by `scripts/refs.sbatch`. One 48 GB GPU (L40S / A40 / A100) is enough.
+2. Build the image, in one of two forms:
+   - `docker build -t northmooring-spark .` bakes the weights in (about 20 GB more). Nothing else to supply but the indexes.
+   - `docker build --target runtime -t northmooring-spark:runtime .` leaves them out. Mount a folder holding the Ollama model store at `/root/.ollama`, for example one synced from S3.
+3. Run, with the network off:
+   `docker run --rm --gpus all --network none -v /path/to/data:/data northmooring-spark t1 questions.jsonl t1_out.jsonl` (or `t2 ...`). File names are relative to `/data`. Add `-e CITES=1` to use `/data/cites.npy`, built by `scripts/refs.sbatch`.
+
+`/data` holds `idx/` (PubMed index), `pmcidx/` (PMC passage index) and the question files.
+
+## Deployment
+| item | value |
+|---|---|
+| CPU architecture | x86_64 |
+| GPU | one NVIDIA card with 48 GB (L40S, A40 or A100). No multi-GPU or multi-node setup |
+| AWS equivalent | g6e.2xlarge (one L40S, 8 vCPU, 64 GB RAM). Not yet run there |
+| topology | one container: Ollama and the Python pipeline, talking over 127.0.0.1 only |
+| base image | `ollama/ollama:0.12.6`, pinned by digest |
+| model | `qwen3:32b` (Qwen3-32B, Q4_K_M, Apache-2.0), manifest sha256 `030ee887880f...`, checked at every start |
+| Python packages | `tantivy==0.26.2`, `numpy==2.3.5` |
+| inference | temperature 0; context 16,384 tokens (Task 1), 32,768 (Task 2) |
+
+Checks built into the image:
+- `verify` recomputes the sha256 of every weight file.
+- `manifest` prints the sha256 of every index and code file, for the upload package.
+- An interrupted run resumes: rerun the same command and finished questions are kept.
+- A missing or different model, a missing question file or a failed model load stops the run with a non-zero exit code. It cannot turn into a file of empty answers.
+
+### Container test
+`.github/workflows/container.yml` runs on every change to the image or the code: on a clean x86_64 machine it
+1. builds the weights-free image, then uses the repo's own scripts inside it to parse and index one real snapshot file (`pubmed27n0900`, 30,000 records);
+2. checks that a missing model, a wrong model, a missing question file and a bad command each stop with an error and write nothing;
+3. runs Task 1 and Task 2 with `--network none` and a small real model (Qwen3-0.6B, a stand-in), then checks both outputs and that an interrupted Task 1 run resumes;
+4. builds the full image with the 32B weights and recomputes their sha256 with the network off.
+
+The passage index in this test holds abstracts, standing in for PMC full text.
+
+What it does not show: nothing here ran on a GPU, on the full 39.2M-record index, or with the 32B model answering questions. It tests the packaging, not the score.
 
 ## Files
 | path | role |
@@ -94,6 +128,7 @@ Citation order alone scores best here because our questions all target very famo
 | `src/t2.py`, `src/validate_t2.py` | Task 2 pipeline + schema check |
 | `src/gate.py` | Task 2 excerpt gate and claim gate (pure functions) |
 | `Dockerfile`, `run.sh` | packaged runtime |
+| `eval/container/`, `.github/workflows/container.yml` | container test |
 
 ## Use of AI coding tools
 Built with AI coding assistants as tools (permitted by FAQ A4.2); the system design, the deterministic verification layer and all runs are the participant's own.
