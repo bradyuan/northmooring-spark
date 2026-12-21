@@ -23,12 +23,14 @@ safe = lambda s: " ".join(w for w in norm(s) if len(w) > 1)
 ws = lambda s: re.sub(r"\s+", " ", s or "").strip()
 def g(d, f): v = d.get_all(f) if hasattr(d, "get_all") else d[f]; return v[0] if v else ""
 def llm(prompt, fmt=True, seed=None):
-    body = {"model": a.model, "prompt": prompt + " /no_think", "stream": False, "options": {"temperature": 0, "num_ctx": 32768}}
+    body = {"model": a.model, "prompt": prompt + " /no_think", "stream": False, "options": {"temperature": 0, "num_ctx": 32768, "num_predict": 6000}}
     if fmt: body["format"] = "json"
     if seed is not None: body["options"].update(temperature=0.4, seed=seed)  # fixed seed: a retry stays reproducible
     try:
         r = json.loads(urllib.request.urlopen(urllib.request.Request(a.ollama + "/api/generate", json.dumps(body).encode(),
-            {"Content-Type": "application/json"}), timeout=900).read())["response"]
+            {"Content-Type": "application/json"}), timeout=900).read())
+        if r.get("done_reason") == "length": print("llm reply hit the length cap", file=sys.stderr)
+        r = r["response"]
         return json.loads(re.sub(r"<think>.*?</think>", "", r, flags=re.S))
     except Exception as e:
         print("llm err", e, file=sys.stderr); return {}

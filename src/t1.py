@@ -64,9 +64,10 @@ def cand(c):
     if not isinstance(c, dict) or not txt(c.get("title")): return None
     return {k: str(c.get(k)) if c.get(k) not in (None, "") else "" for k in ("title", "first_author", "year", "journal", "pmid")}
 def ask(p, ctx=16384):
-    body = json.dumps({"model": a.model, "prompt": p, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": ctx}}).encode()
+    body = json.dumps({"model": a.model, "prompt": p, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": ctx, "num_predict": 1500}}).encode()
     try:
         r = json.loads(urllib.request.urlopen(urllib.request.Request(a.ollama + "/api/generate", body, {"Content-Type": "application/json"}), timeout=300).read())
+        if r.get("done_reason") == "length": print("llm reply hit the length cap", file=sys.stderr)
         return json.loads(re.sub(r"<think>.*?</think>", "", r["response"], flags=re.S))
     except Exception as e:
         print("llm err", e, file=sys.stderr); return {}
