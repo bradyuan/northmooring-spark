@@ -27,8 +27,8 @@ jobs:
         with: {name: index, path: px}
       - run: pip install -q --break-system-packages tantivy==0.26.2
       - run: |
-          docker run -d --name o -p 11434:11434 ollama/ollama:0.12.6; sleep 5
-          docker exec o ollama pull qwen3:8b >/dev/null 2>&1; docker exec o ollama list
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.12.6; sleep 5
+          docker exec ollama ollama pull qwen3:8b >/dev/null 2>&1; docker exec ollama ollama list | grep qwen3:8b
       - run: |
           mkdir r; grep '"id": "${{ matrix.q }}"' eval/t2-proxy/questions.jsonl > q.jsonl; test -s q.jsonl
           time python3 src/t2.py --model qwen3:8b --llm-timeout 3000 --trace r/trace.jsonl px/idx px/pmcidx q.jsonl r/out.jsonl 2>&1 | tee r/log.txt
