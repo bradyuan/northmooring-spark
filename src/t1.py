@@ -57,6 +57,12 @@ def lookup(c, loose=False):
         conf = s + (0.15 if yok else -0.3) + (0.15 if aok else 0)
         if ok and (best is None or conf > best[0]): best = (conf, g(d, "pmid"), s)
     return best
+lst = lambda d, k: d[k] if isinstance(d, dict) and isinstance(d.get(k), list) else []
+txt = lambda v: v if isinstance(v, str) else ""
+def cand(c):
+    """one model candidate -> plain strings, or None"""
+    if not isinstance(c, dict) or not txt(c.get("title")): return None
+    return {k: str(c.get(k)) if c.get(k) not in (None, "") else "" for k in ("title", "first_author", "year", "journal", "pmid")}
 def ask(p, ctx=16384):
     body = json.dumps({"model": a.model, "prompt": p, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": ctx}}).encode()
     try:
@@ -70,12 +76,13 @@ def queries(q):
          "At least two queries must use the vocabulary the ORIGINAL authors used in their title/abstract at the time (older or technical terms, "
          "e.g. the enzyme activity or assay name before the later popular name), and one must be the plain trial/paper name. "
          "Return ONLY JSON {\"queries\":[\"...\"],\"year_from\":1900,\"year_to\":2026} with a generous year window. /no_think\nRequest: " + q)
-    o = ask(p); return o.get("queries", [])[:6], o.get("year_from"), o.get("year_to")
+    o = ask(p); o = o if isinstance(o, dict) else {}
+    return [x for x in lst(o, "queries") if txt(x)][:6], o.get("year_from"), o.get("year_to")
 def titles(q):
     p = ("The request below describes one specific published biomedical paper. Write 4 different guesses of its EXACT article title, "
          "phrased the way the journal printed it at the time (e.g. 'A Randomized Trial of ...', 'Identification of a specific ... activity in ...', "
          "'... at CASP13'), using the original era's terminology. Return ONLY JSON {\"titles\":[\"...\"]}. /no_think\nRequest: " + q)
-    return [t for t in ask(p).get("titles", [])[:4] if isinstance(t, str)]
+    return [t for t in lst(ask(p), "titles")[:4] if txt(t)]
 def rerank(q, docs):
     show = CN is not None and a.cite_mode == "prompt"
     lines = "\n".join("[%d] %s (%s; %s; %s; %s%s) | %s" % (i, g(d, "title"), g(d, "year"), g(d, "journal")[:50], (g(d, "authors").split(";")[0]).strip(), g(d, "pubtypes")[:50], "; cited %d" % ncite(d) if show else "", " ".join(g(d, "abstract").split()[:35])) for i, d in enumerate(docs))
@@ -84,21 +91,18 @@ def rerank(q, docs):
          + ("A landmark paper is usually cited far more than its follow-ups. " if show else "") +
          "Return ONLY JSON {\"ranked\":[indices]}. /no_think")
     o = ask(p); out = []
-    for i in o.get("ranked", []):
-        if isinstance(i, int) and 0 <= i < len(docs) and i not in out: out.append(i)
+    for i in lst(o, "ranked"):
+        if type(i) is int and 0 <= i < len(docs) and i not in out: out.append(i)
     return out
 def llm(q):
     p = ("You are a biomedical librarian. Identify the specific published paper(s) that answer this request. "
          "Return ONLY JSON: {\"candidates\":[{\"title\":\"exact article title\",\"first_author\":\"surname\",\"year\":1234,\"journal\":\"...\",\"pmid\":\"\"}]} "
          "with up to 5 candidates, most likely first. Prefer the ORIGINAL primary research article (not a review, comment or later follow-up). "
          "Add \"pmid\" only if you are sure of it. /no_think\nRequest: " + q)
-    body = json.dumps({"model": a.model, "prompt": p, "stream": False, "format": "json", "options": {"temperature": 0, "num_ctx": 16384}}).encode()
-    try:
-        r = json.loads(urllib.request.urlopen(urllib.request.Request(a.ollama + "/api/generate", body, {"Content-Type": "application/json"}), timeout=300).read())
-        return json.loads(re.sub(r"<think>.*?</think>", "", r["response"], flags=re.S)).get("candidates", [])[:5]
-    except Exception as e:
-        print("llm err", e, file=sys.stderr); return []
+    return [c for c in map(cand, lst(ask(p), "candidates")) if c][:5]
 rows = [json.loads(l) for l in open(a.qs)]
+for r in rows:  # official files nest the question under "metadata"
+    m = r.get("metadata", {}); r.setdefault("id", m.get("info_need_id")); r.setdefault("q", m.get("info_need"))
 if a.resolve:
     for r in rows:
         if "resolve" in r and not r.get("gold"):
@@ -111,13 +115,13 @@ for r in rows:
     for c in cs:
         b = lookup(c)
         if b and b[1] not in ids: ids.append(b[1])
-    pool, seen, titles = [], set(), set()
+    pool, seen, seen_titles = [], set(), set()
     def add(d):
         """one record per title: duplicate titles (follow-up letters reuse the original's title) resolve to the earliest primary record"""
         if badtype(d) or g(d, "pmid") in seen: return
         key = " ".join(norm(g(d, "title")))
-        if key in titles: return
-        titles.add(key)
+        if key in seen_titles: return
+        seen_titles.add(key)
         twins = [x for _, x in search(g(d, "title"), ["title"], 40) if " ".join(norm(g(x, "title"))) == key and not badtype(x)] or [d]
         yr = lambda x: int(g(x, "year")[:4]) if g(x, "year")[:4].isdigit() else 9999
         rep = min(twins, key=lambda x: (yr(x), "letter" in g(x, "pubtypes").lower() or "comment" in g(x, "pubtypes").lower()))

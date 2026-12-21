@@ -2,7 +2,7 @@
 
 Entry by North Mooring (Grasstree LLC) to the NLM SPARK 2027 PubMed/PMC challenges, Task 1 (known-item retrieval) and Task 2 (open-ended synthesis with citations).
 
-**Design principle: the model proposes, a deterministic check disposes.** An open-weight LLM is used only for recall and drafting. Every identifier and every quoted excerpt the system emits is verified against the local NLM corpus by plain code before it leaves the system. Nothing ungrounded is ever returned.
+**Design principle: the model proposes, a deterministic check disposes.** An open-weight LLM is used only for recall and drafting. Every identifier and every quoted excerpt the system emits is checked against the local NLM corpus by plain code before it leaves the system. Whether a sentence is *supported* by its excerpt is a harder question: that check is a filter with a measured error rate (see Claim gate), not a guarantee.
 
 ## Architecture
 
@@ -25,21 +25,44 @@ Entry by North Mooring (Grasstree LLC) to the NLM SPARK 2027 PubMed/PMC challeng
                   → GROUNDING GATE: excerpt must be a verbatim substring of the cited passage
                     (or is snapped to the source sentence it paraphrases at similarity ≥ 0.75), else dropped;
                     a sentence with no surviving citation is dropped
+                  → CLAIM GATE (src/gate.py): plain code drops a sentence whose numbers are missing from its excerpts
+                    or whose direction (increase / decrease) is opposite; then Qwen3-32B re-reads sentence + excerpts
+                    alone and contradicted sentences are dropped
+                  → nothing left: two redrafts with fixed seeds, then one quoted source sentence as a last resort
                   → validate_t2.py (official schema)
 ```
 
 ## Requirements met
 - Open-weight model only (Qwen3-32B, Apache-2.0), served locally by Ollama. Zero network egress at run time.
 - All sources are public NLM releases: the challenge PubMed snapshot and the PMC Open Access subset restricted to `Challenge_PMCIDs.txt`.
-- Deterministic, temperature 0; reruns reproduce the submitted responses.
+- Temperature 0 (redrafts use 0.4 with a fixed seed), so reruns are meant to reproduce the responses. Not yet verified across machines.
 
 ## Dev results
 **Task 1, 2026-12-20:** 33 dev questions (the 6 official samples + 27 written by us, gold PMIDs resolved from exact titles), top-5 output: **MRR 0.727**, 24/33 gold at rank 1.
 Two limits on that number:
 - It is a development score, not a held-out one: prompts and pooling were revised against these same questions.
-- It was measured on the version before title-twin collapse. The current `src/t1.py` has not been re-scored yet.
+- It was measured on the version before title-twin collapse. That later version had a bug that stopped it on the first question (a name reused for two things). It was fixed on 2026-12-21 and has not been re-scored yet.
 
-**Task 2:** the official sample file passes `validate_t2.py` 6/6, which checks the validator and schema. The Task 2 pipeline itself has no end-to-end score yet.
+**Task 2:** the official sample file passes `validate_t2.py` 6/6, which checks the validator and schema. The Task 2 pipeline itself has no answer-quality score yet.
+
+## Claim gate (Task 2)
+Tested on [SciFact](https://github.com/allenai/scifact): biomedical claims labelled by experts against paper abstracts. The code rules were adjusted on the training split and frozen; the numbers below are a random 180 pairs from the dev split. Model read here = Qwen3-8B, not the 32B the system runs.
+
+| gate | supported claims wrongly dropped | contradicted claims dropped | no-evidence claims dropped |
+|---|---|---|---|
+| code rules only | 5/74 = 7% (3%-15%) | 7/42 = 17% (8%-31%) | 9/64 = 14% (8%-25%) |
+| model read, drop contradicted only | 1/74 = 1% (0%-7%) | 24/42 = 57% (42%-71%) | 2/64 = 3% (1%-11%) |
+| code + drop contradicted (default) | 5/74 = 7% (3%-15%) | 27/42 = 64% (49%-77%) | 11/64 = 17% (10%-28%) |
+| code + drop everything not supported (strict) | 20/74 = 27% (18%-38%) | 38/42 = 90% (78%-96%) | 62/64 = 97% (89%-99%) |
+
+Brackets are 95% intervals.
+
+The code rules are weak alone; most of the work is done by the model read. `--support strict` removes nearly all unsupported claims but costs about a quarter of the good ones. The default stays lenient until both are compared on the official sample questions.
+
+SciFact claims were written by people, some deliberately false. Sentences drafted by a model from the passages will fail in other ways, so read this as a check of the gate, not a forecast of the Task 2 score. Code and per-pair verdicts: `eval/claim-gate/`.
+
+## Robustness tests
+`eval/claim-gate/e2e.py` runs both pipelines on small real indexes with a stub model that sends good, false and malformed replies on purpose. Both now finish 5 of 5 questions; before 2026-12-21 Task 1 finished 0 and Task 2 finished 1. This tests the code path, not answer quality. The full Docker image (with the 32B weights) has not been built end to end yet.
 
 ## Citation counts (experimental, off by default)
 Most Task 1 misses were landmark papers outranked by a follow-up or a republished twin. The snapshot's own reference lists hold a signal for that: `src/refs_indegree.py` counts how many snapshot records cite each PMID, with no outside data. On one snapshot file its 655,347 citation pairs match a full XML parse exactly.
@@ -68,7 +91,8 @@ Citation order alone scores best here because our questions all target very famo
 | `src/pmc_fetch.py`, `src/pmc_index.py` | PMC OA paragraphs for the challenge PMCIDs → passage index |
 | `src/refs_indegree.py` | in-corpus citation counts from the snapshot's reference lists |
 | `src/t1.py` | Task 1 pipeline + MRR on a dev set |
-| `src/t2.py`, `src/validate_t2.py` | Task 2 pipeline + grounding gate + schema check |
+| `src/t2.py`, `src/validate_t2.py` | Task 2 pipeline + schema check |
+| `src/gate.py` | Task 2 excerpt gate and claim gate (pure functions) |
 | `Dockerfile`, `run.sh` | packaged runtime |
 
 ## Use of AI coding tools

@@ -23,6 +23,7 @@ for i, l in enumerate(open(sys.argv[1])):
     m = r.get("metadata", {})
     for k in ("team_id", "submission_id", "info_need_id", "info_need"):
         if not m.get(k): err.append("metadata." + k)
+    if not r.get("sentences"): err.append("empty answer")
     ids = {x.get("reference_id") for x in r.get("references", [])}
     for j, s in enumerate(r.get("sentences", [])):
         (key, v), = s.items()

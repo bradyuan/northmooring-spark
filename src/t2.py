@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """SPARK PubMed/PMC T2: open-ended synthesis with citations, gated deterministically.
 retrieve (LLM queries -> BM25 over PMC passages + PubMed abstracts) -> open LLM drafts sentences that quote
-evidence -> GROUNDING GATE: every excerpt must be a verbatim substring of the cited passage (else it is snapped
-to the source sentence it paraphrases when similarity >= 0.75, else dropped); a sentence with no surviving
-citation is dropped. Nothing ungrounded is ever emitted.
+evidence -> gates in gate.py: every excerpt must exist in the cited passage, and each claim is checked against its own
+excerpts by plain code and by a second model read. The excerpt gate is exact; the claim gates are filters with measured error rates.
 usage: t2.py PUBMED_IDX PMC_IDX questions.jsonl out.jsonl [--gold sample.jsonl]"""
-import argparse, json, re, sys, urllib.request, difflib
+import argparse, json, os, re, sys, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gate
 import tantivy
 ap = argparse.ArgumentParser()
 ap.add_argument("pidx"); ap.add_argument("cidx"); ap.add_argument("qs"); ap.add_argument("out")
 ap.add_argument("--ollama", default="http://127.0.0.1:11434"); ap.add_argument("--model", default="qwen3:32b")
 ap.add_argument("--team", default="northmooring"); ap.add_argument("--run", default="northmooring-t2-r1")
 ap.add_argument("--k", type=int, default=14); ap.add_argument("--gold")
+ap.add_argument("--support", choices=["off", "contradicted", "strict"], default="contradicted",
+                help="second model read: drop CONTRADICTED claims only, or (strict) everything not SUPPORTED")
 a = ap.parse_args()
 P = tantivy.Index.open(a.pidx); P.reload(); PS = P.searcher()
 C = tantivy.Index.open(a.cidx); C.reload(); CS = C.searcher()
@@ -19,22 +22,24 @@ norm = lambda s: re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split()
 safe = lambda s: " ".join(w for w in norm(s) if len(w) > 1)
 ws = lambda s: re.sub(r"\s+", " ", s or "").strip()
 def g(d, f): v = d.get_all(f) if hasattr(d, "get_all") else d[f]; return v[0] if v else ""
-def llm(prompt, fmt=True):
+def llm(prompt, fmt=True, seed=None):
     body = {"model": a.model, "prompt": prompt + " /no_think", "stream": False, "options": {"temperature": 0, "num_ctx": 32768}}
     if fmt: body["format"] = "json"
+    if seed is not None: body["options"].update(temperature=0.4, seed=seed)  # fixed seed: a retry stays reproducible
     try:
         r = json.loads(urllib.request.urlopen(urllib.request.Request(a.ollama + "/api/generate", json.dumps(body).encode(),
             {"Content-Type": "application/json"}), timeout=900).read())["response"]
         return json.loads(re.sub(r"<think>.*?</think>", "", r, flags=re.S))
     except Exception as e:
         print("llm err", e, file=sys.stderr); return {}
+obj = lambda d: d if isinstance(d, dict) else {}
 def pubmeta(pmid):
     if not pmid: return None
     h = PS.search(P.parse_query(f'pmid:"{pmid}"', ["pmid"]), 1).hits
     return PS.doc(h[0][1]) if h else None
 def retrieve(q):
-    qs = [q] + [x for x in llm("Write 3 short keyword search queries (synonyms, gene/drug names, mechanisms) for finding "
-        'biomedical papers that answer this question. JSON {"queries":["..."]}. Question: ' + q).get("queries", [])][:3]
+    qs = [q] + [x for x in obj(llm("Write 3 short keyword search queries (synonyms, gene/drug names, mechanisms) for finding "
+        'biomedical papers that answer this question. JSON {"queries":["..."]}. Question: ' + q)).get("queries") or [] if isinstance(x, str)][:3]
     pool = {}
     for i, qq in enumerate(qs):
         t = safe(qq)
@@ -55,39 +60,53 @@ def retrieve(q):
         per[doc] = per.get(doc, 0) + 1; out.append(p)
         if len(out) >= a.k: break
     return out
-def snap(ex, text):
-    """verbatim -> keep; else the source sentence it paraphrases (>=0.75) -> that sentence; else None."""
-    e, t = ws(ex), ws(text)
-    if len(e) >= 20 and e in t: return e
-    best = (0, None)
-    for s in re.split(r"(?<=[.!?])\s+", t):
-        r = difflib.SequenceMatcher(None, e.lower(), s.lower()).ratio()
-        if r > best[0]: best = (r, s)
-    return best[1] if best[0] >= 0.75 and len(best[1]) >= 20 else None
 def answer(q):
-    ps = retrieve(q)
+    ps = retrieve(q); best = None
+    for seed in (None, 1, 2):  # an empty answer scores zero, so redraft before giving up
+        best = draft(q, ps, seed)
+        if best[0]["sentences"]: return best
+    s = fallback(q, ps)
+    if s: print("  fallback: quoted sentence", flush=True); return build([(s[1], [(s[0], s[1])])], best[1])
+    return best
+def fallback(q, ps):
+    """last resort: the retrieved sentence sharing the most words with the question, quoted and cited to itself."""
+    w = {x for x in norm(q) if len(x) > 3}; c = [(len(w & set(norm(x))), -i, p, x) for i, p in enumerate(ps)
+         for x in re.split(r"(?<=[.!?])\s+", ws(p["text"])) if 40 <= len(x) <= 400 and not x.endswith("?")]
+    b = max(c, key=lambda t: t[:2], default=None)
+    return (b[2], b[3]) if b and b[0] else None
+def draft(q, ps, seed):
     ctx = "\n\n".join(f"[P{i+1}] {p['text'][:1800]}" for i, p in enumerate(ps))
     d = llm("You are writing an objective, concise biomedical evidence synthesis. Answer the question using ONLY the passages. "
             "No background filler. If passages disagree or evidence is mixed, say so in its own sentence. Every sentence must cite "
             "1-2 passages and copy a VERBATIM supporting excerpt (one full sentence) from each. "
             'Return JSON {"sentences":[{"text":"...","cites":[{"p":"P3","excerpt":"verbatim text"}]}]} with 3-8 sentences.\n\n'
-            f"Question: {q}\n\nPassages:\n{ctx}")
-    refs, sents, dropped, kept_ex = {}, [], 0, 0
-    for s in d.get("sentences", []):
+            f"Question: {q}\n\nPassages:\n{ctx}", seed=seed)
+    kept, dropped = [], 0
+    for t, cites in gate.clean_draft(d):
+        ev = []
+        for n, quote in cites:
+            if not 1 <= n <= len(ps): continue
+            ex = gate.snap(quote, ps[n - 1]["text"])
+            if ex: ev.append((ps[n - 1], ex))
+        exs = [e for _, e in ev]
+        why = "no citation survived" if not ev else "; ".join(gate.claim_conflicts(t, exs))
+        if not why and a.support != "off":
+            v = gate.read_support(llm(gate.support_prompt(t, exs)))
+            if v == "CONTRADICTED" or (a.support == "strict" and v != "SUPPORTED"): why = "model read: " + v
+        if why: dropped += 1; print("  drop:", why, "|", t[:100], flush=True); continue
+        kept.append((t, ev))
+    return build(kept, dropped)
+def build(kept, dropped):
+    refs, sents, kept_ex = {}, [], 0
+    for t, ev in kept:
         ok = []
-        for c in s.get("cites", []):
-            m = re.match(r"P(\d+)$", str(c.get("p", "")).strip())
-            if not m or not (1 <= int(m.group(1)) <= len(ps)): continue
-            p = ps[int(m.group(1)) - 1]; ex = snap(c.get("excerpt", ""), p["text"])
-            if not ex: continue
+        for p, ex in ev:
             doc = p["pmid"] or p["pmcid"]
             if doc not in refs: refs[doc] = {"n": str(len(refs) + 1), "p": p, "ex": []}
             if ex not in refs[doc]["ex"]: refs[doc]["ex"].append(ex)
             if refs[doc]["n"] not in ok: ok.append(refs[doc]["n"])
             kept_ex += 1
-        t = ws(re.sub(r"\[\s*P?\d+(\s*,\s*P?\d+)*\s*\]", "", s.get("text", "")))
-        if ok and t: sents.append((t, ok))
-        else: dropped += 1
+        sents.append((t, ok))
     used = {n for _, ok in sents for n in ok}
     refs = {k: v for k, v in refs.items() if v["n"] in used}
     lines, rl, rj = [], [], []
@@ -111,8 +130,16 @@ rows = []
 for l in open(a.qs):
     r = json.loads(l); m = r.get("metadata", r)
     rows.append((m.get("info_need_id") or r.get("id"), m.get("info_need") or r.get("q")))
-out = open(a.out, "w"); tot = {"s": 0, "drop": 0, "hit": 0, "gold": 0}
+done = set()
+if os.path.exists(a.out):  # resume: keep finished questions, drop a half-written last line
+    keep = []
+    for l in open(a.out):
+        try: r = json.loads(l); done.add(r["metadata"]["info_need_id"]); keep.append(l)
+        except ValueError: pass
+    open(a.out, "w").writelines(keep)
+out = open(a.out, "a"); tot = {"s": 0, "drop": 0, "hit": 0, "gold": 0}
 for qid, q in rows:
+    if qid in done: continue
     res, dropped, kx = answer(q)
     rec = {"metadata": {"team_id": a.team, "submission_id": a.run, "info_need_id": qid, "info_need": q}, **res}
     out.write(json.dumps(rec, ensure_ascii=False) + "\n"); out.flush()

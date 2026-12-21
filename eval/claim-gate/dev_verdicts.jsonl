@@ -1,0 +1,180 @@
+{"id": 587, "doc": "16999023", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 362, "doc": "38587347", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 957, "doc": "123859", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 208, "doc": "13519661", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 50, "doc": "12580014", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 805, "doc": "22180793", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 716, "doc": "18421962", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 440, "doc": "4423559", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 982, "doc": "2988714", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1292, "doc": "56893404", "label": "NOT_ENOUGH", "code": [], "llm": "CONTRADICTED"}
+{"id": 1086, "doc": "39281140", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 129, "doc": "27768226", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 143, "doc": "10582939", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 873, "doc": "1180972", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 1041, "doc": "25254425", "label": "CONTRADICT", "code": ["number not in evidence: 1"], "llm": "NOT_ENOUGH"}
+{"id": 233, "doc": "4388470", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 36, "doc": "5152028", "label": "NOT_ENOUGH", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 971, "doc": "27873158", "label": "SUPPORT", "code": ["number not in evidence: 2", "opposite direction"], "llm": "SUPPORTED"}
+{"id": 312, "doc": "6173523", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 354, "doc": "8774475", "label": "NOT_ENOUGH", "code": [], "llm": "CONTRADICTED"}
+{"id": 148, "doc": "1084345", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1259, "doc": "24341590", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 533, "doc": "12991445", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1110, "doc": "13770184", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 475, "doc": "18678095", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1213, "doc": "14407673", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 781, "doc": "24338780", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 528, "doc": "5476778", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 300, "doc": "3553087", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 913, "doc": "3203590", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 230, "doc": "3067015", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1204, "doc": "31141365", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 236, "doc": "4388470", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 718, "doc": "17587795", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 49, "doc": "5953485", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1232, "doc": "13905670", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 597, "doc": "36355784", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 700, "doc": "4350400", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1020, "doc": "9433958", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 179, "doc": "27123743", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 702, "doc": "4350400", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 268, "doc": "970012", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 478, "doc": "14767844", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1029, "doc": "13940200", "label": "CONTRADICT", "code": ["number not in evidence: 1"], "llm": "CONTRADICTED"}
+{"id": 237, "doc": "4942718", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 525, "doc": "13639330", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 539, "doc": "13282296", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1241, "doc": "4427392", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1281, "doc": "4387784", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 880, "doc": "8426046", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 975, "doc": "5304891", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 859, "doc": "1982286", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 535, "doc": "39368721", "label": "NOT_ENOUGH", "code": ["number not in evidence: 1"], "llm": "NOT_ENOUGH"}
+{"id": 279, "doc": "14376683", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 852, "doc": "13843341", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 115, "doc": "33872649", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 384, "doc": "13770184", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 879, "doc": "8426046", "label": "CONTRADICT", "code": [], "llm": "SUPPORTED"}
+{"id": 56, "doc": "4709641", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 967, "doc": "8997410", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 793, "doc": "8551160", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 597, "doc": "25742130", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 216, "doc": "21366394", "label": "CONTRADICT", "code": ["opposite direction"], "llm": "CONTRADICTED"}
+{"id": 303, "doc": "4388470", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1012, "doc": "9745001", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1320, "doc": "16284655", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 1180, "doc": "31272411", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 380, "doc": "19005293", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 560, "doc": "40096222", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 873, "doc": "19307912", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 217, "doc": "21366394", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1279, "doc": "11335781", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1382, "doc": "17755060", "label": "CONTRADICT", "code": [], "llm": "SUPPORTED"}
+{"id": 649, "doc": "12789595", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 823, "doc": "15319019", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 261, "doc": "10697096", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1021, "doc": "9433958", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1370, "doc": "2425364", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 589, "doc": "10984005", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 759, "doc": "1805641", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 768, "doc": "6421792", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1194, "doc": "11419230", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1245, "doc": "7662395", "label": "NOT_ENOUGH", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 636, "doc": "24294572", "label": "SUPPORT", "code": ["number not in evidence: 2"], "llm": "SUPPORTED"}
+{"id": 54, "doc": "49556906", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 350, "doc": "16927286", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 569, "doc": "23460562", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 554, "doc": "1049501", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 729, "doc": "26851674", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 971, "doc": "9764256", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1121, "doc": "4456756", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1221, "doc": "19736671", "label": "CONTRADICT", "code": [], "llm": "SUPPORTED"}
+{"id": 922, "doc": "17077004", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 721, "doc": "1834762", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 728, "doc": "36444198", "label": "CONTRADICT", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 5, "doc": "13734012", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 269, "doc": "970012", "label": "NOT_ENOUGH", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 839, "doc": "1469751", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 882, "doc": "14803797", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 597, "doc": "12779444", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1088, "doc": "37549932", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 1266, "doc": "37480103", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1290, "doc": "4687948", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 431, "doc": "28937856", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 578, "doc": "8764879", "label": "CONTRADICT", "code": [], "llm": "SUPPORTED"}
+{"id": 94, "doc": "1215116", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1104, "doc": "3898784", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 179, "doc": "16322674", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1362, "doc": "8290953", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 248, "doc": "1568684", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 743, "doc": "32159283", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 249, "doc": "1568684", "label": "CONTRADICT", "code": ["opposite direction"], "llm": "CONTRADICTED"}
+{"id": 507, "doc": "30774694", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 70, "doc": "5956380", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 613, "doc": "9638032", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1146, "doc": "13906581", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 723, "doc": "5531479", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1389, "doc": "23895668", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1352, "doc": "12885341", "label": "SUPPORT", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 1185, "doc": "16737210", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 690, "doc": "18750453", "label": "NOT_ENOUGH", "code": ["number not in evidence: 10"], "llm": "NOT_ENOUGH"}
+{"id": 1089, "doc": "17628888", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 800, "doc": "22543403", "label": "NOT_ENOUGH", "code": [], "llm": "SUPPORTED"}
+{"id": 324, "doc": "2014909", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 577, "doc": "5289038", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 514, "doc": "16256507", "label": "NOT_ENOUGH", "code": ["number not in evidence: 25, 75"], "llm": "SUPPORTED"}
+{"id": 51, "doc": "45638119", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 48, "doc": "13734012", "label": "CONTRADICT", "code": ["number not in evidence: 1000"], "llm": "NOT_ENOUGH"}
+{"id": 415, "doc": "6309659", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1282, "doc": "23649163", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 887, "doc": "18855191", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1, "doc": "31715818", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 691, "doc": "10991183", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 660, "doc": "1215116", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1029, "doc": "13923140", "label": "CONTRADICT", "code": ["number not in evidence: 1"], "llm": "CONTRADICTED"}
+{"id": 130, "doc": "27768226", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1187, "doc": "52873726", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 516, "doc": "29564505", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 219, "doc": "21366394", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 985, "doc": "6828370", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1379, "doc": "27123743", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 870, "doc": "195689316", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1062, "doc": "20381484", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1336, "doc": "27910499", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 128, "doc": "8290953", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1014, "doc": "6277638", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 820, "doc": "8646760", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 834, "doc": "5483793", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 832, "doc": "30303335", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 623, "doc": "17000834", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1363, "doc": "8290953", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 57, "doc": "4709641", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 575, "doc": "10300888", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1226, "doc": "13777138", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 343, "doc": "5884524", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 628, "doc": "24512064", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1049, "doc": "12486491", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 421, "doc": "11172205", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 593, "doc": "19675911", "label": "SUPPORT", "code": ["number not in evidence: 10, 1979"], "llm": "CONTRADICTED"}
+{"id": 1107, "doc": "20532591", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1150, "doc": "11369420", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 3, "doc": "14717500", "label": "SUPPORT", "code": ["number not in evidence: 1000"], "llm": "NOT_ENOUGH"}
+{"id": 907, "doc": "6923961", "label": "NOT_ENOUGH", "code": [], "llm": "SUPPORTED"}
+{"id": 274, "doc": "11614737", "label": "CONTRADICT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1335, "doc": "27910499", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 659, "doc": "1215116", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1191, "doc": "30655442", "label": "NOT_ENOUGH", "code": ["number not in evidence: 10"], "llm": "NOT_ENOUGH"}
+{"id": 13, "doc": "1606628", "label": "NOT_ENOUGH", "code": ["number not in evidence: 5"], "llm": "NOT_ENOUGH"}
+{"id": 1344, "doc": "9559146", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 742, "doc": "32159283", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1179, "doc": "31272411", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1024, "doc": "5373138", "label": "SUPPORT", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 185, "doc": "18340282", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 113, "doc": "6157837", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
+{"id": 1130, "doc": "17997584", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 238, "doc": "2251426", "label": "NOT_ENOUGH", "code": ["opposite direction"], "llm": "NOT_ENOUGH"}
+{"id": 437, "doc": "18399038", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 1144, "doc": "10071552", "label": "CONTRADICT", "code": [], "llm": "CONTRADICTED"}
+{"id": 410, "doc": "14924526", "label": "NOT_ENOUGH", "code": [], "llm": "NOT_ENOUGH"}
+{"id": 501, "doc": "17930286", "label": "SUPPORT", "code": [], "llm": "SUPPORTED"}
