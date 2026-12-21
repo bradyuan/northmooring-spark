@@ -1,0 +1,24 @@
+{"id": "C01", "label": "C", "q": "Does transcatheter mitral valve repair reduce hospitalization or death in heart failure patients with secondary mitral regurgitation?", "pmids": ["30280640", "30145927"]}
+{"id": "C02", "label": "C", "q": "Does hydrocortisone reduce 90-day mortality in patients with septic shock?", "pmids": ["29347874", "29490185"]}
+{"id": "C03", "label": "C", "q": "Does high-dose omega-3 fatty acid treatment reduce cardiovascular events in statin-treated patients with high triglycerides?", "pmids": ["30415628", "33190147"]}
+{"id": "C04", "label": "C", "q": "Does closure of a patent foramen ovale prevent recurrent stroke after cryptogenic stroke?", "pmids": ["22417252", "28902593"]}
+{"id": "C05", "label": "C", "q": "Does therapeutic hypothermia improve outcome after out-of-hospital cardiac arrest?", "pmids": ["11856794", "34133859"]}
+{"id": "C06", "label": "C", "q": "Does intensive insulin therapy lower mortality in critically ill adults?", "pmids": ["11794168", "19318384"]}
+{"id": "C07", "label": "C", "q": "Does colchicine reduce cardiovascular events after myocardial infarction?", "pmids": ["31733140", "39555823"]}
+{"id": "C08", "label": "C", "q": "Does postmenopausal estrogen plus progestin therapy protect against coronary heart disease?", "pmids": ["8672166", "12117397"]}
+{"id": "C09", "label": "C", "q": "Does early surgery improve outcome after spontaneous intracerebral hemorrhage?", "pmids": ["23726393", "38598795"]}
+{"id": "C10", "label": "C", "q": "Does early goal-directed therapy reduce mortality in septic shock?", "pmids": ["11794169", "24635773"]}
+{"id": "C11", "label": "C", "q": "Do beta-blockers reduce death or cardiovascular events after myocardial infarction with preserved ejection fraction?", "pmids": ["38587241", "40888716"]}
+{"id": "C12", "label": "C", "q": "Does beta-carotene supplementation lower the risk of cancer death?", "pmids": ["8360931", "8602180"]}
+{"id": "S01", "label": "S", "q": "Do SGLT2 inhibitors reduce worsening heart failure or cardiovascular death in heart failure with reduced ejection fraction?", "pmids": ["31535829", "32865377"]}
+{"id": "S02", "label": "S", "q": "Does endovascular thrombectomy improve functional outcome in acute ischemic stroke with large vessel occlusion?", "pmids": ["25671798", "25517348"]}
+{"id": "S03", "label": "S", "q": "Do mRNA vaccines prevent symptomatic Covid-19?", "pmids": ["33301246", "33378609"]}
+{"id": "S04", "label": "S", "q": "Do ACE inhibitors reduce mortality in heart failure with reduced ejection fraction?", "pmids": ["2057034", "1729857"]}
+{"id": "S05", "label": "S", "q": "Do statins reduce major coronary events in patients with coronary heart disease?", "pmids": ["7968073", "8801446"]}
+{"id": "S06", "label": "S", "q": "Does prophylactic HPV vaccination prevent high-grade cervical lesions?", "pmids": ["17494925", "32997908"]}
+{"id": "S07", "label": "S", "q": "Do beta-blockers reduce mortality in chronic heart failure with reduced ejection fraction?", "pmids": ["10376614", "10023943"]}
+{"id": "S08", "label": "S", "q": "Do GLP-1 based drugs reduce body weight in adults with obesity?", "pmids": ["33567185", "35658024"]}
+{"id": "S09", "label": "S", "q": "Does lifestyle intervention reduce progression to type 2 diabetes in people with impaired glucose tolerance?", "pmids": ["11832527", "11333990"]}
+{"id": "S10", "label": "S", "q": "Does low-dose CT screening reduce lung cancer mortality in heavy smokers?", "pmids": ["21714641", "31995683"]}
+{"id": "S11", "label": "S", "q": "Do CDK4/6 inhibitors prolong progression-free survival in hormone receptor-positive advanced breast cancer?", "pmids": ["27959613", "27717303"]}
+{"id": "S12", "label": "S", "q": "Do SGLT2 inhibitors slow kidney disease progression in chronic kidney disease?", "pmids": ["32970396", "30990260"]}

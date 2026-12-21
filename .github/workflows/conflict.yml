@@ -1,0 +1,32 @@
+name: conflict
+on:
+  workflow_dispatch:
+  push:
+    paths: ['eval/conflict/questions.jsonl', '.github/workflows/conflict.yml']
+permissions: {contents: read}
+jobs:
+  answer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: {n: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q --break-system-packages tantivy==0.26.2 && python3 eval/conflict/build.py eval/conflict/questions.jsonl px
+      - run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.12.6; sleep 5
+          docker exec ollama ollama pull qwen3:8b >/dev/null 2>&1; docker exec ollama ollama list | grep qwen3:8b
+      - run: |
+          mkdir r
+          for id in C${{ matrix.n }} S${{ matrix.n }}; do
+            grep "\"id\": \"$id\"" eval/conflict/questions.jsonl > q.jsonl; test -s q.jsonl
+            for arm in new old; do
+              if [ $arm = new ]; then o="--conflict"; else o="--clip 1800"; fi
+              python3 src/t2.py $o --model qwen3:8b --llm-timeout 3000 --trace r/$id.$arm.trace.jsonl px/idx px/pmcidx q.jsonl r/$id.$arm.jsonl 2>&1 | tee r/$id.$arm.log
+              python3 src/validate_t2.py r/$id.$arm.jsonl px/pmcidx px/idx 2>&1 | tee r/$id.$arm.valid.txt
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "r-${{ matrix.n }}", path: r}

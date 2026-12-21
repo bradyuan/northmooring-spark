@@ -3,7 +3,8 @@
 2. claim gate (claim_conflicts): plain-code check that a claim does not clash with its own excerpts
    (numbers missing from the evidence, opposite direction).
 3. support gate (support_prompt / read_support): the same open-weight model re-reads claim + excerpts alone.
-Gates 2 and 3 are filters, not proof: see eval/claim-gate/ for measured error rates."""
+4. conflict gate (clean_conflict, opposed_prompt / read_opposed): a stated conflict needs two real quotes from two papers and a second read.
+Gates 2 to 4 are filters, not proof: see eval/claim-gate/ for measured error rates."""
 import difflib, json, re
 ws = lambda s: re.sub(r"\s+", " ", s if isinstance(s, str) else "").strip()
 
@@ -68,3 +69,27 @@ def support_prompt(claim, excerpts):
 def read_support(d):
     v = d.get("verdict") if isinstance(d, dict) else None
     return v if v in ("SUPPORTED", "CONTRADICTED", "NOT_ENOUGH") else "NOT_ENOUGH"
+
+def clean_conflict(d, ps):
+    """Model JSON -> ((sentence, [(passage, excerpt), (passage, excerpt)]), "") or (None, reason). Never raises."""
+    if not isinstance(d, dict) or d.get("conflict") is not True: return None, "none reported"
+    t = ws(re.sub(r"\[\s*P?\d+(\s*,\s*P?\d+)*\s*\]", "", d["sentence"])) if isinstance(d.get("sentence"), str) else ""
+    if len(t) < 20: return None, "no sentence"
+    ev = []
+    for k in "ab":
+        c = d.get(k) if isinstance(d.get(k), dict) else {}
+        m = re.fullmatch(r"\[?P?(\d+)\]?", str(c.get("p", "")).strip()); n = int(m.group(1)) if m else 0
+        if not 1 <= n <= len(ps): return None, "no such passage"
+        ex = snap(c.get("excerpt"), ps[n - 1]["text"])
+        if not ex: return None, "quote not found"
+        ev.append((ps[n - 1], ex))
+    if len({p["pmid"] or p["pmcid"] for p, _ in ev}) < 2: return None, "same paper"
+    if numbers(t) - numbers(" ".join(e for _, e in ev)): return None, "number not in evidence"
+    return (t, ev), ""
+def opposed_prompt(q, ex):
+    return (f"Question: {q}\n\nFinding A: {ws(ex[0])}\nFinding B: {ws(ex[1])}\n\nDo findings A and B give opposing answers to the question? "
+            "OPPOSED = one answers yes and the other answers no, no difference, or harm. AGREE = both point the same way. "
+            'UNRELATED = at least one does not answer the question. JSON {"verdict":"OPPOSED|AGREE|UNRELATED"}')
+def read_opposed(d):
+    v = d.get("verdict") if isinstance(d, dict) else None
+    return v if v in ("OPPOSED", "AGREE", "UNRELATED") else "UNREADABLE"

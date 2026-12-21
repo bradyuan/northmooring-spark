@@ -21,6 +21,7 @@ Entry by North Mooring (Grasstree LLC) to the NLM SPARK 2027 PubMed/PMC challeng
                   → top 5 PMIDs; every ID emitted exists in the snapshot (no generated identifiers)
 
  Task 2  question → Qwen3-32B search queries → BM25 over PMC passages + PubMed abstracts (k = 14)
+                  → each passage shown to the model up to 3,600 characters
                   → Qwen3-32B drafts sentences, each citing passages with a quoted excerpt
                   → GROUNDING GATE: excerpt must be a verbatim substring of the cited passage
                     (or is snapped to the source sentence it paraphrases at similarity ≥ 0.75), else dropped;
@@ -60,6 +61,11 @@ Brackets are 95% intervals.
 The code rules are weak alone; most of the work is done by the model read. `--support strict` removes nearly all unsupported claims but costs about a quarter of the good ones. The default stays lenient until both are compared on the official sample questions.
 
 SciFact claims were written by people, some deliberately false. Sentences drafted by a model from the passages will fail in other ways, so read this as a check of the gate, not a forecast of the Task 2 score. Code and per-pair verdicts: `eval/claim-gate/`.
+
+## Conflict step (Task 2, off by default)
+`--conflict` adds one separate model call that looks for two papers giving opposing answers. Plain code then checks that both quotes exist, come from different papers and cover every number in the sentence, and a second model read that sees only the two quotes must agree they are opposed. It is not in any of the three runs yet: the test in `eval/conflict/` (24 questions, pass lines fixed before the run) decides.
+
+Building that test exposed a bug, fixed on 2026-12-21: passages were cut at 1,800 characters, and 43 of the 48 trial abstracts in the test are longer than that. Structured abstracts put the conclusion last, so the model often never saw it. Task 2 results from before the fix were produced with the cut in place.
 
 ## Robustness tests
 `eval/claim-gate/e2e.py` runs both pipelines on small real indexes with a stub model that sends good, false and malformed replies on purpose. Both now finish 5 of 5 questions; before 2026-12-21 Task 1 finished 0 and Task 2 finished 1. This tests the code path, not answer quality. The container itself is tested separately (see Deployment).
@@ -143,6 +149,7 @@ What it does not show: nothing here ran on a GPU, on the full 39.2M-record index
 | `src/gate.py` | Task 2 excerpt gate and claim gate (pure functions) |
 | `Dockerfile`, `run.sh` | packaged runtime |
 | `eval/t2-proxy/`, `.github/workflows/t2-proxy.yml` | Task 2 test on a small real corpus with Qwen3-8B; plan and pass lines in `SPEC.md`, fixed before the run |
+| `eval/conflict/`, `.github/workflows/conflict.yml` | conflict test: 12 pairs of trials that disagree, 12 that agree |
 | `eval/container/`, `.github/workflows/container.yml` | container test |
 
 ## Use of AI coding tools

@@ -16,6 +16,8 @@ ap.add_argument("--k", type=int, default=14); ap.add_argument("--gold")
 ap.add_argument("--support", choices=["off", "contradicted", "strict"], default="contradicted",
                 help="second model read: drop CONTRADICTED claims only, or (strict) everything not SUPPORTED")
 ap.add_argument("--llm-timeout", type=int, default=900, help="seconds per model call; raise it on a CPU")
+ap.add_argument("--clip", type=int, default=3600, help="characters of each passage shown to the model; abstracts put the conclusion last")
+ap.add_argument("--conflict", action="store_true", help="separate step that looks for two sources with opposing answers")
 ap.add_argument("--trace", help="append every draft, claim and gate decision to this jsonl (for hand checking)")
 a = ap.parse_args()
 P = tantivy.Index.open(a.pidx); P.reload(); PS = P.searcher()
@@ -74,8 +76,12 @@ def retrieve(q):
 def answer(q):
     ps = retrieve(q); best = None
     for seed in (None, 1, 2):  # an empty answer scores zero, so redraft before giving up
-        best = draft(q, ps, seed)
-        if best[0]["sentences"]: return best
+        kept, dropped = draft(q, ps, seed)
+        if kept:
+            c = conflict(q, ps) if a.conflict else None
+            if c: kept.append(c)
+            return build(kept, dropped)
+        best = build(kept, dropped)
     s = fallback(q, ps)
     if s: print("  fallback: quoted sentence", flush=True); return build([(s[1], [(s[0], s[1])])], best[1])
     return best
@@ -86,7 +92,7 @@ def fallback(q, ps):
     b = max(c, key=lambda t: t[:2], default=None)
     return (b[2], b[3]) if b and b[0] else None
 def draft(q, ps, seed):
-    ctx = "\n\n".join(f"[P{i+1}] {p['text'][:1800]}" for i, p in enumerate(ps))
+    ctx = "\n\n".join(f"[P{i+1}] {p['text'][:a.clip]}" for i, p in enumerate(ps))
     d = llm("You are writing an objective, concise biomedical evidence synthesis. Answer the question using ONLY the passages. "
             "No background filler. If passages disagree or evidence is mixed, say so in its own sentence. Every sentence must cite "
             "1-2 passages and copy a VERBATIM supporting excerpt (one full sentence) from each. "
@@ -109,7 +115,24 @@ def draft(q, ps, seed):
         note(event="claim", q=q, seed=seed, text=t, excerpts=exs, quotes=[c for _, c in cites], verdict=v, dropped=why)
         if why: dropped += 1; print("  drop:", why, "|", t[:100], flush=True); continue
         kept.append((t, ev))
-    return build(kept, dropped)
+    return kept, dropped
+def conflict(q, ps):
+    """-> (sentence, [(passage, excerpt), (passage, excerpt)]) when two DIFFERENT papers give opposing answers, else None.
+    The model proposes the pair; plain code checks both quotes and the numbers; a second read sees only the two quotes."""
+    ctx = "\n\n".join(f"[P{i+1}] {p['text'][:a.clip]}" for i, p in enumerate(ps))
+    d = obj(llm("Read the passages and decide whether two of them report OPPOSING answers to the question: for example one trial found a "
+        "benefit and another found no benefit or harm. A difference in dose, size of effect or topic alone is not an opposing "
+        "answer. Ignore passages about other questions. Most questions have no conflict.\n"
+        'If there is none return JSON {"conflict":false}. If there is one return JSON {"conflict":true,"a":{"p":"P1","excerpt":"verbatim '
+        'conclusion sentence"},"b":{"p":"P2","excerpt":"verbatim conclusion sentence"},"sentence":"one sentence that states both findings '
+        'and that the evidence is conflicting"}\n\n' + f"Question: {q}\n\nPassages:\n{ctx}"))
+    c, why = gate.clean_conflict(d, ps); v = None
+    if c:
+        v = gate.read_opposed(llm(gate.opposed_prompt(q, [e for _, e in c[1]])))
+        if v != "OPPOSED": why = "second read: " + v
+    note(event="conflict", q=q, raw=d, pair=[p["id"] for p, _ in c[1]] if c else [], sentence=c[0] if c else None, dropped=why)
+    print("  conflict:", why or "stated", flush=True)
+    return None if why else c
 def build(kept, dropped):
     refs, sents, kept_ex = {}, [], 0
     for t, ev in kept:
