@@ -104,7 +104,7 @@ Checks built into the image:
 - `verify` recomputes the sha256 of every weight file.
 - `manifest` prints the sha256 of every index and code file, for the upload package.
 - An interrupted run resumes: rerun the same command and finished questions are kept.
-- A missing or different model, a missing question file or a failed model load stops the run with a non-zero exit code. It cannot turn into a file of empty answers.
+- A missing or different model, a missing question file or a failed model load stops the run with a non-zero exit code. Without this, the pipelines would fall back to plain keyword search and write answers that look normal.
 
 ### Container test
 `.github/workflows/container.yml` runs on every change to the image or the code: on a clean x86_64 machine it

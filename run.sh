@@ -3,7 +3,7 @@
 #   t1|t2 questions.jsonl out.jsonl   answer questions (paths relative to /data)
 #   verify                            check the model weights against their sha256 digests
 #   manifest                          sha256 of every index file under /data and of the code, for the upload package
-# Every failure stops with a non-zero exit: a missing model must never turn into a file of empty answers.
+# Every failure stops with a non-zero exit: without the model the pipelines would still write plausible keyword-search answers.
 set -euo pipefail
 MODEL=${MODEL:-qwen3:32b}; M=${OLLAMA_MODELS:-/root/.ollama/models}
 MF="$M/manifests/registry.ollama.ai/library/${MODEL/://}"
